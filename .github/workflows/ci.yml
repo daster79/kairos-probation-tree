@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Kairos Rails Contributors
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+      - "go/v*"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-linux:
+    name: Full 7-Language Conformance & npm Strict TS Check (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up OpenJDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Go 1.24
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Print toolchain versions
+        run: |
+          uname -a
+          node --version
+          npm --version
+          javac -version
+          cc --version | head -n 1
+          c++ --version | head -n 1
+          go version
+          rustc --version
+          python3 --version
+
+      - name: Run full 7-language conformance & parity verification
+        run: bash scripts/verify_all.sh
+
+      - name: Verify standalone npm tarball + TypeScript declarations (tsc --strict)
+        run: |
+          STAGE="$(mktemp -d)"
+          npm pack --pack-destination "$STAGE"
+          cd "$STAGE"
+          npm init -y >/dev/null
+          npm pkg set type=module
+          npm install --no-audit --no-fund ./kairos-probation-tree-*.tgz typescript @types/node
+          cat <<'EOF' > check.ts
+          import {
+            BPS_DENOMINATOR,
+            DEFAULT_RESIDUAL_BOND_BPS,
+            DEFAULT_FULL_BOND_DAYS,
+            DEFAULT_TAPER_END_DAYS,
+            effectiveStakeWithResidualFloorBigInt,
+            effectiveStakeWithResidualFloor,
+            StakedProbationTree,
+            CollateralBondRegistry,
+            type InviteBondSnapshot,
+            type CollateralSlashResult,
+          } from "kairos-probation-tree";
+
+          const I64_MAX = 9223372036854775807n;
+          const floorMax: bigint = effectiveStakeWithResidualFloorBigInt(I64_MAX, 0n, 420n, true, false);
+          const mid: number = effectiveStakeWithResidualFloor(
+            { stakedReputation: 100, createdDay: 0, active: true, slashed: false },
+            227,
+          );
+          const tree = new StakedProbationTree();
+          const bond: InviteBondSnapshot = tree.recordInvite("peer-gamma-03", "sleeper-cell-05", 20, 15);
+          const reg = new CollateralBondRegistry();
+          reg.registerFounder("inviter-1", 0, 100);
+          reg.invitePeer("inviter-1", "worker-a", 10, 70);
+          reg.invitePeer("inviter-1", "worker-c", 10, 30);
+          const slash: CollateralSlashResult = reg.slashInviteeBond("worker-a", 420);
+
+          if (
+            BPS_DENOMINATOR !== 10000 ||
+            DEFAULT_RESIDUAL_BOND_BPS !== 2000 ||
+            DEFAULT_FULL_BOND_DAYS !== 90 ||
+            DEFAULT_TAPER_END_DAYS !== 365 ||
+            floorMax !== 1844674407370955161n ||
+            mid !== 60 ||
+            bond.stakedReputation !== 15 ||
+            slash.bondSlashed !== 14 ||
+            slash.inviterReputationAfter !== 86 ||
+            slash.inviterLockedAfter !== 30
+          ) {
+            throw new Error("kairos-probation-tree strict TS tarball check failed");
+          }
+          EOF
+          npx tsc --strict --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --types node check.ts
+          node check.ts
+          rm -rf "$STAGE"

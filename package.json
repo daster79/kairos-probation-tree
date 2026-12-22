@@ -1,0 +1,50 @@
+{
+  "name": "kairos-probation-tree",
+  "version": "1.0.0",
+  "description": "Sleeper-cell-resistant staked probation bond tree with permanent 20% (2,000 bps) residual floor, anti-rehypothecation collateral locking, sibling lock isolation, atomic backdate rejection, and overflow-free 128-bit/BigInt taper arithmetic.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs",
+      "default": "./src/index.mjs"
+    }
+  },
+  "files": [
+    "src/index.mjs",
+    "src/index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "kairos",
+    "probation-tree",
+    "staked-bonds",
+    "sybil-resistance",
+    "sleeper-cell",
+    "anti-rehypothecation",
+    "economic-security",
+    "reputation",
+    "distributed-systems",
+    "zero-dependency"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/daster79/kairos-probation-tree.git"
+  },
+  "homepage": "https://github.com/daster79/kairos-probation-tree#readme",
+  "bugs": {
+    "url": "https://github.com/daster79/kairos-probation-tree/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "conformance": "node test/emit_conformance.mjs",
+    "prepublishOnly": "npm test"
+  }
+}

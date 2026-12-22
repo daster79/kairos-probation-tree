@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Kairos Rails Contributors
+
+name: Publish npm Package (kairos-probation-tree)
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish-npm:
+    name: Typecheck, Test & Publish kairos-probation-tree to npm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Run unit & conformance tests
+        run: |
+          npm test
+          npm run conformance >/dev/null
+
+      - name: Verify bundled TypeScript declarations (tsc --strict --noEmit)
+        run: |
+          STAGE="$(mktemp -d)"
+          npm pack --pack-destination "$STAGE"
+          cd "$STAGE"
+          npm init -y >/dev/null
+          npm pkg set type=module
+          npm install --no-audit --no-fund ./kairos-probation-tree-*.tgz typescript @types/node
+          cat <<'EOF' > check.ts
+          import {
+            effectiveStakeWithResidualFloorBigInt,
+            effectiveStakeWithResidualFloor,
+            StakedProbationTree,
+            CollateralBondRegistry,
+          } from "kairos-probation-tree";
+          const floorMax = effectiveStakeWithResidualFloorBigInt(9223372036854775807n, 0n, 420n, true, false);
+          const mid = effectiveStakeWithResidualFloor(
+            { stakedReputation: 100, createdDay: 0, active: true, slashed: false },
+            227,
+          );
+          const tree = new StakedProbationTree();
+          tree.recordInvite("peer-gamma-03", "sleeper-cell-05", 20, 15);
+          const reg = new CollateralBondRegistry();
+          reg.registerFounder("inviter-1", 0, 100);
+          reg.invitePeer("inviter-1", "worker-a", 10, 70);
+          reg.invitePeer("inviter-1", "worker-c", 10, 30);
+          const slash = reg.slashInviteeBond("worker-a", 420);
+          if (floorMax !== 1844674407370955161n || mid !== 60 || slash.bondSlashed !== 14 || slash.inviterLockedAfter !== 30) {
+            throw new Error("mismatch");
+          }
+          EOF
+          npx tsc --strict --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --types node check.ts
+          node check.ts
+          rm -rf "$STAGE"
+
+      - name: Publish to npmjs.org
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public

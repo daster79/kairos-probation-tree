@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+title: "kairos-probation-tree: Sleeper-Cell-Resistant Staked Probation Bond Tree with Permanent Residual Floor and Anti-Rehypothecation Collateral Locking"
+message: "If you use kairos-probation-tree, its formal specification, or its 7-language conformance vectors in research or production systems, please cite this repository."
+type: software
+authors:
+  - name: "Kairos Rails Contributors"
+version: "1.0.0"
+date-released: "2026-12-22"
+license: MIT
+repository-code: "https://github.com/daster79/kairos-probation-tree"
+keywords:
+  - distributed-systems
+  - economic-security
+  - sybil-resistance
+  - sleeper-cell
+  - probation-tree
+  - staked-bonds
+  - anti-rehypothecation
+  - polyglot-conformance
+abstract: >-
+  kairos-probation-tree is a standalone, zero-dependency, MIT-licensed formal
+  specification and 7-language bit-for-bit conformant reference implementation
+  (JavaScript/TypeScript ESM, Java 21, ISO C11, C++20, Go, Rust, and Python 3)
+  of a sleeper-cell-resistant staked probation bond tree. It prevents Day-420
+  sleeper-cell defection via a permanent 20% (2,000 bps) residual bond floor
+  past Day 365, eliminates collateral rehypothecation through strict unencumbered
+  stake locking (available = reputation - stakedRepLocked), guarantees single-slash
+  idempotence with sibling lock isolation, enforces atomic chronological backdate
+  rejection, and delivers overflow-free 128-bit/BigInt taper arithmetic up to INT64_MAX.

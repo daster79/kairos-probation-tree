@@ -1,0 +1,13 @@
+# Build & package artifacts
+*.class
+*.o
+*.out
+*.tgz
+*.dSYM/
+/target/
+/dist/
+/build/
+node_modules/
+__pycache__/
+*.py[cod]
+.DS_Store
